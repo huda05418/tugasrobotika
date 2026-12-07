@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Prototipe Palang Parkir Otomatis KTM</title>
+    <style>
+        :root {
+            --bg: #e6e8ec;
+            --panel: #ffffff;
+            --ink: #1b1f24;
+            --muted: #5b6571;
+            --line: #d7dbe0;
+            --accent: #1769e0;
+            --accent-ink: #ffffff;
+            --btn: #eef1f5;
+            --ok: #15803d;
+            --bad: #c62828;
+            --warn: #b45309;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #2b2e33;
+                --panel: #1f2226;
+                --ink: #e8eaed;
+                --muted: #a3acb7;
+                --line: #363b42;
+                --accent: #4c8dff;
+                --accent-ink: #06142e;
+                --btn: #2c3137;
+                --ok: #4ade80;
+                --bad: #ff6b6b;
+                --warn: #fbbf24;
+            }
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            font-size: 15px
+        }
+
+        #app {
+            display: flex;
+            height: 100%;
+            width: 100%
+        }
+
+        #view {
+            flex: 1 1 auto;
+            position: relative;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            touch-action: none
+        }
+
+        #view canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none
+        }
+
+        #hint {
+            position: absolute;
+            left: 10px;
+            top: 10px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            background: color-mix(in srgb, var(--panel) 88%, transparent);
+            color: var(--muted);
+            pointer-events: none;
+            max-width: 70%
+        }
+
+        #panel {
+            flex: 0 0 380px;
+            width: 380px;
+            overflow-y: auto;
+            background: var(--panel);
+            border-left: 1px solid var(--line);
+            padding: 12px 14px 24px;
+            -webkit-overflow-scrolling: touch
+        }
+
+        h1 {
+            font-size: 17px;
+            margin: 2px 0 10px
+        }
+
+        h2 {
+            font-size: 12px;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin: 16px 0 8px
+        }
+
+        h3 {
+            font-size: 15px;
+            margin: 0 0 6px
+        }
+
+        section {
+            margin-bottom: 6px
+        }
+
+        .grid2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px
+        }
+
+        .grid4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px
+        }
+
+        button {
+            font: inherit;
+            min-height: 46px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            background: var(--btn);
+            color: var(--ink);
+            cursor: pointer;
+            touch-action: manipulation
+        }
+
+        button:active {
+            transform: scale(.98)
+        }
+
+        button.utama {
+            background: var(--accent);
+            color: var(--accent-ink);
+            border-color: transparent;
+            font-weight: 600
+        }
+
+        button.kecil {
+            min-height: 40px;
+            font-size: 13px;
+            padding: 6px 4px
+        }
+
+        .sakelar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 44px;
+            cursor: pointer;
+            user-select: none
+        }
+
+        .sakelar input {
+            width: 22px;
+            height: 22px;
+            accent-color: var(--accent)
+        }
+
+        .rng {
+            display: block;
+            margin: 6px 0 10px
+        }
+
+        .rng span {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--muted)
+        }
+
+        input[type=range] {
+            width: 100%;
+            height: 32px;
+            accent-color: var(--accent)
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 13px
+        }
+
+        td,
+        th {
+            padding: 5px 6px;
+            border-bottom: 1px solid var(--line);
+            text-align: left;
+            vertical-align: top
+        }
+
+        td.k {
+            color: var(--muted);
+            width: 42%
+        }
+
+        .stat {
+            font-weight: 600
+        }
+
+        .muted {
+            color: var(--muted)
+        }
+
+        .chip {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            border: 1px solid var(--line)
+        }
+
+        .aman {
+            border: 1px solid var(--warn);
+            border-radius: 12px;
+            padding: 8px 12px;
+            margin-top: 12px;
+            background: color-mix(in srgb, var(--warn) 9%, transparent)
+        }
+
+        .aman h2 {
+            margin: 2px 0 4px;
+            color: var(--warn)
+        }
+
+        .aman ul {
+            margin: 4px 0 2px;
+            padding-left: 18px
+        }
+
+        .aman li {
+            margin: 3px 0
+        }
+
+        #info {
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px 12px;
+            min-height: 96px
+        }
+
+        #info ul {
+            margin: 4px 0;
+            padding-left: 18px
+        }
+
+        #info li {
+            margin: 2px 0;
+            font-size: 13px
+        }
+
+        details {
+            margin-top: 12px
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+            min-height: 36px;
+            display: flex;
+            align-items: center
+        }
+
+        .ok {
+            color: var(--ok);
+            font-weight: 700
+        }
+
+        .bad {
+            color: var(--bad);
+            font-weight: 700
+        }
+
+        @media (max-width:820px) {
+            #app {
+                flex-direction: column
+            }
+
+            #view {
+                flex: 1 1 56%
+            }
+
+            #panel {
+                flex: 0 0 44%;
+                width: 100%;
+                border-left: 0;
+                border-top: 1px solid var(--line)
+            }
+
+            #hint {
+                font-size: 11px
+            }
+        }
+    </style>
+    <script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+
+<body>
+    <div id="app">
+        <div id="view">
+            <div id="hint">Putar: seret • Zoom: roda / cubit • Geser: klik kanan / dua jari. Arahkan kursor atau ketuk
+                komponen/kabel untuk info.</div>
+        </div>
+        <aside id="panel">
+            <h1>Palang Parkir Otomatis KTM</h1>
+
+            <section>
+                <h2>Simulasi</h2>
+                <div class="grid2">
+                    <button id="btnOk" class="utama">Tap KTM terdaftar</button>
+                    <button id="btnNo">Tap KTM tidak terdaftar</button>
+                    <button id="btnMobil">Gerakkan mobil</button>
+                    <button id="btnReset">Reset</button>
+                </div>
+                <label class="rng"><span><b>Posisi mobil (geser manual)</b><output id="outMobil">z =
+                            12,0</output></span>
+                    <input id="rngMobil" type="range" min="-12" max="12" step="0.1" value="12"></label>
+            </section>
+
+            <section>
+                <h2>Status</h2>
+                <table>
+                    <tr>
+                        <td class="k">Keadaan</td>
+                        <td class="stat" id="stKeadaan">TERTUTUP</td>
+                    </tr>
+                    <tr>
+                        <td class="k">UID terakhir</td>
+                        <td class="stat" id="stUid">-</td>
+                    </tr>
+                    <tr>
+                        <td class="k">Sensor IR</td>
+                        <td class="stat" id="stIr">KOSONG</td>
+                    </tr>
+                    <tr>
+                        <td class="k">Sudut servo</td>
+                        <td class="stat" id="stServo">0°</td>
+                    </tr>
+                    <tr>
+                        <td class="k">LED</td>
+                        <td class="stat" id="stLed">merah ON • hijau OFF</td>
+                    </tr>
+                    <tr>
+                        <td class="k">Buzzer</td>
+                        <td class="stat" id="stBuzzer">diam</td>
+                    </tr>
+                    <tr>
+                        <td class="k">Pesan</td>
+                        <td id="stPesan" class="muted">-</td>
+                    </tr>
+                </table>
+            </section>
+
+            <section>
+                <h2>Info komponen</h2>
+                <div id="info"></div>
+                <div class="aman">
+                    <h2>Catatan keselamatan</h2>
+                    <ul>
+                        <li><b>RC522 dan sensor IR hanya ke 3V3</b>, bukan 5V.</li>
+                        <li><b>Servo ke VIN (5V)</b> dengan kapasitor 470 µF di dekatnya.</li>
+                        <li><b>Semua GND tersambung ke satu rel GND.</b></li>
+                    </ul>
+                </div>
+            </section>
+
+            <section>
+                <h2>Tampilan</h2>
+                <label class="sakelar"><input type="checkbox" id="chkTembus" checked> Mode tembus (dinding depan &amp;
+                    tutup atas)</label>
+                <label class="sakelar"><input type="checkbox" id="chkKabel" checked> Tampilkan kabel</label>
+                <label class="sakelar"><input type="checkbox" id="chkLabel" checked> Tampilkan label</label>
+                <label class="sakelar"><input type="checkbox" id="chkSuara" checked> Bunyi buzzer (WebAudio)</label>
+                <label class="rng"><span><b>Tampilan terurai</b><output id="outUrai">0%</output></span>
+                    <input id="rngUrai" type="range" min="0" max="100" step="1" value="0"></label>
+                <div class="grid4">
+                    <button id="camReset" class="kecil">Reset kamera</button>
+                    <button id="camDepan" class="kecil">Depan</button>
+                    <button id="camAtas" class="kecil">Atas</button>
+                    <button id="camSamping" class="kecil">Samping</button>
+                </div>
+            </section>
+
+            <details id="verif">
+                <summary>Verifikasi sambungan (otomatis dari data)</summary>
+                <div id="verifIsi"></div>
+            </details>
+        </aside>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        /* =====================================================================
+           0. UTILITAS UMUM
+           Satuan model: 1 unit = 1 cm. Sumbu: X kanan, Y atas, Z menghadap penonton.
+           ===================================================================== */
+        const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+        const el = id => document.getElementById(id);
+        const koma = (n, d = 1) => n.toFixed(d).replace('.', ',');
+
+        /* =====================================================================
+           1. DATA (semua posisi pin/kabel dihitung dari data di bawah ini)
+           ===================================================================== */
+        const P_SERVO = V(-1, 5.5, 0);          // titik poros servo / lengan palang
+        const BB_C = V(-9, 0.5, -5.5);       // pusat breadboard
+        const ESP_C = V(-9, 1.0, -5.5);       // titik acuan ESP32 (permukaan breadboard)
+        const PITCH = 0.254;                  // jarak antar pin 2,54 mm
+
+        // ASUMSI: urutan pin ESP32 DevKit V1 30 pin (USB di bawah). Kolom kiri & kanan tercantum dari atas ke bawah,
+        // cocok dengan urutan sub-daftar pin pada spesifikasi (GPIO32,25,26,27,13,GND,VIN dan 3V3,GND,5,18,19,22,23).
+        const ESP_KIRI = ['EN', 'VP', 'VN', 'GPIO34', 'GPIO35', 'GPIO32', 'GPIO33', 'GPIO25', 'GPIO26', 'GPIO27', 'GPIO14', 'GPIO12', 'GPIO13', 'GND', 'VIN'];
+        const ESP_KANAN = ['3V3', 'GND', 'GPIO15', 'GPIO2', 'GPIO4', 'RX2', 'TX2', 'GPIO5', 'GPIO18', 'GPIO19', 'GPIO21', 'RX0', 'TX0', 'GPIO22', 'GPIO23'];
+
+        // Rel breadboard. zl = offset Z lokal terhadap pusat breadboard; sz = posisi garis warna.
+        // ASUMSI: MB-102 punya 4 rel (2 per sisi). Dipakai 3 rel; rel ke-4 (belakang-dalam) dibiarkan kosong supaya
+        // hanya ada SATU rel GND. 5V dan GND bersebelahan (jarak 0,5 cm) agar kaki kapasitor (5 mm) langsung sampai.
+        const RAIL = {
+            R3V3: { zl: -2.4, sz: -2.65, warna: 0xff8fa8, nama: '3V3' },
+            RNC: { zl: -1.9, sz: -1.65, warna: 0x9aa0a6, nama: '(kosong)' },
+            R5V: { zl: 1.9, sz: 1.65, warna: 0xe53935, nama: '5V' },
+            RGND: { zl: 2.4, sz: 2.65, warna: 0x1e50d6, nama: 'GND' },
+        };
+        const slotX = j => (j - 24.5) * 0.3;     // posisi X lokal lubang rel ke-j (0..49)
+        const J_KAP = 40;                         // lubang rel tempat kapasitor berdiri (x dunia = -4,35)
+
+        const WARNA = {
+            'oranye': 0xff8a1f, 'merah': 0xe02424, 'hitam': 0x1a1a1a, 'kuning': 0xf2d21b, 'hijau': 0x23b34a,
+            'biru': 0x2563eb, 'ungu': 0x8b3fd1, 'abu': 0x8b9098, 'coklat': 0x7a4a21, 'biru muda': 0x5cc8ff, 'putih': 0xf5f5f5
+        };
+
+        // Tabel kabel (sesuai tabel SAMBUNGAN KABEL). dari/ke = [idKomponen, idPin]; 'bb' = rel breadboard.
+        const KABEL = [
+            { id: 'K01', dari: ['esp32', '3V3'], ke: ['bb', 'R3V3'], w: 'oranye', fn: 'Suplai 3,3 V dari regulator ESP32 ke rel 3V3.' },
+            { id: 'K02', dari: ['esp32', 'VIN'], ke: ['bb', 'R5V'], w: 'merah', fn: 'Suplai 5 V (VIN, dari USB) ke rel 5V.' },
+            { id: 'K03', dari: ['esp32', 'GND2'], ke: ['bb', 'RGND'], w: 'hitam', fn: 'GND ESP32 ke rel GND bersama.' },
+            { id: 'K04', dari: ['rc522', 'SDA'], ke: ['esp32', 'GPIO5'], w: 'kuning', fn: 'SPI SS/SDA: memilih chip RC522.' },
+            { id: 'K05', dari: ['rc522', 'SCK'], ke: ['esp32', 'GPIO18'], w: 'hijau', fn: 'SPI SCK: clock.' },
+            { id: 'K06', dari: ['rc522', 'MOSI'], ke: ['esp32', 'GPIO23'], w: 'biru', fn: 'SPI MOSI: data ESP32 → RC522.' },
+            { id: 'K07', dari: ['rc522', 'MISO'], ke: ['esp32', 'GPIO19'], w: 'ungu', fn: 'SPI MISO: data RC522 → ESP32.' },
+            { id: 'K08', dari: ['rc522', 'RST'], ke: ['esp32', 'GPIO22'], w: 'abu', fn: 'Reset RC522 dari ESP32.' },
+            { id: 'K09', dari: ['rc522', '3V3'], ke: ['bb', 'R3V3'], w: 'oranye', fn: 'Daya RC522 3,3 V (bukan 5V!).' },
+            { id: 'K10', dari: ['rc522', 'GND'], ke: ['bb', 'RGND'], w: 'hitam', fn: 'GND RC522 ke rel GND.' },
+            { id: 'K11', dari: ['servo', 'SIG'], ke: ['esp32', 'GPIO13'], w: 'oranye', fn: 'Sinyal PWM servo dari GPIO13.' },
+            { id: 'K12', dari: ['servo', 'VCC'], ke: ['bb', 'R5V'], w: 'merah', fn: 'Daya servo 5 V dari rel 5V (VIN).' },
+            { id: 'K13', dari: ['servo', 'GND'], ke: ['bb', 'RGND'], w: 'coklat', fn: 'GND servo ke rel GND.' },
+            { id: 'K14', dari: ['buzzer', 'IO'], ke: ['esp32', 'GPIO25'], w: 'biru muda', fn: 'Sinyal bunyi buzzer dari GPIO25.' },
+            { id: 'K15', dari: ['buzzer', 'VCC'], ke: ['bb', 'R3V3'], w: 'oranye', fn: 'Daya buzzer 3,3 V.' },
+            { id: 'K16', dari: ['buzzer', 'GND'], ke: ['bb', 'RGND'], w: 'hitam', fn: 'GND buzzer ke rel GND.' },
+            { id: 'K17', dari: ['esp32', 'GPIO26'], ke: ['resG', 'A'], w: 'hijau', fn: 'GPIO26 → resistor 220 Ω → anoda LED hijau.' },
+            { id: 'K18', dari: ['ledG', 'KATODA'], ke: ['bb', 'RGND'], w: 'hitam', fn: 'Katoda LED hijau ke rel GND.' },
+            { id: 'K19', dari: ['esp32', 'GPIO27'], ke: ['resR', 'A'], w: 'merah', fn: 'GPIO27 → resistor 220 Ω → anoda LED merah.' },
+            { id: 'K20', dari: ['ledR', 'KATODA'], ke: ['bb', 'RGND'], w: 'hitam', fn: 'Katoda LED merah ke rel GND.' },
+            { id: 'K21', dari: ['ir', 'OUT'], ke: ['esp32', 'GPIO32'], w: 'putih', fn: 'Keluaran sensor IR (LOW saat ada benda) ke GPIO32.', via: 'ir' },
+            { id: 'K22', dari: ['ir', 'VCC'], ke: ['bb', 'R3V3'], w: 'oranye', fn: 'Daya sensor IR 3,3 V (bukan 5V!).', via: 'ir' },
+            { id: 'K23', dari: ['ir', 'GND'], ke: ['bb', 'RGND'], w: 'hitam', fn: 'GND sensor IR ke rel GND.', via: 'ir' },
+        ];
+        const KABEL_MAP = Object.fromEntries(KABEL.map(k => [k.id, k]));
+
+        // Salinan tabel SAMBUNGAN KABEL dari spesifikasi, dipakai untuk pemeriksaan otomatis.
+        const TABEL_SPEC = [
+            ['ESP32 3V3', 'rel 3V3', 'oranye'], ['ESP32 VIN', 'rel 5V', 'merah'], ['ESP32 GND', 'rel GND', 'hitam'],
+            ['RC522 SDA', 'ESP32 GPIO5', 'kuning'], ['RC522 SCK', 'ESP32 GPIO18', 'hijau'], ['RC522 MOSI', 'ESP32 GPIO23', 'biru'],
+            ['RC522 MISO', 'ESP32 GPIO19', 'ungu'], ['RC522 RST', 'ESP32 GPIO22', 'abu'], ['RC522 3.3V', 'rel 3V3', 'oranye'],
+            ['RC522 GND', 'rel GND', 'hitam'], ['Servo sinyal (oranye)', 'ESP32 GPIO13', 'oranye'], ['Servo V+ (merah)', 'rel 5V', 'merah'],
+            ['Servo GND (coklat)', 'rel GND', 'coklat'], ['Buzzer I/O', 'ESP32 GPIO25', 'biru muda'], ['Buzzer VCC', 'rel 3V3', 'oranye'],
+            ['Buzzer GND', 'rel GND', 'hitam'], ['ESP32 GPIO26', 'resistor 220 Ω lalu anoda LED hijau', 'hijau'],
+            ['Katoda LED hijau', 'rel GND', 'hitam'], ['ESP32 GPIO27', 'resistor 220 Ω lalu anoda LED merah', 'merah'],
+            ['Katoda LED merah', 'rel GND', 'hitam'], ['Sensor IR OUT', 'ESP32 GPIO32', 'putih'], ['Sensor IR VCC', 'rel 3V3', 'oranye'],
+            ['Sensor IR GND', 'rel GND', 'hitam'], ['Kapasitor +', 'rel 5V', '(kaki langsung)'], ['Kapasitor - (strip)', 'rel GND', '(kaki langsung)'],
+        ];
+
+        // Sambungan langsung tanpa kabel jumper (kaki resistor disolder ke kaki anoda LED)
+        const SAMBUNGAN_LANGSUNG = [['resG', 'B', 'ledG', 'ANODA'], ['resR', 'B', 'ledR', 'ANODA']];
+
+        // Titik sensor IR (mata IR) dan ambang deteksi
+        const SENSOR = { x: 14.3, y: 2.8, z: 0.8 };
+        const JARAK_DETEKSI = 15;
+
+        /* =====================================================================
+           2. ADEGAN, KAMERA, CAHAYA
+           ===================================================================== */
+        const view = el('view');
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        view.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        const root = new THREE.Group();            // semua model berada di sini
+        scene.add(root);
+
+        const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 600);
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.screenSpacePanning = true;
+        controls.minDistance = 6;
+        controls.maxDistance = 160;
+        controls.maxPolarAngle = Math.PI * 0.499;
+
+        const hemi = new THREE.HemisphereLight(0xffffff, 0x8b919b, 2.0);
+        scene.add(hemi);
+        const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+        sun.position.set(30, 55, 45);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 10, far: 170 });
+        sun.shadow.bias = -0.0004;
+        sun.shadow.normalBias = 0.03;
+        sun.shadow.radius = 4;
+        scene.add(sun);
+
+        function ukuran() {
+            const w = Math.max(view.clientWidth, 1), h = Math.max(view.clientHeight, 1);
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+        }
+        new ResizeObserver(ukuran).observe(view);
+        window.addEventListener('resize', ukuran);
+
+        // Tema terang / gelap mengikuti prefers-color-scheme
+        const mqGelap = window.matchMedia('(prefers-color-scheme: dark)');
+        function terapkanTema() {
+            const gelap = mqGelap.matches;
+            scene.background = new THREE.Color(gelap ? 0x2b2e33 : 0xe6e8ec);
+            hemi.intensity = gelap ? 1.5 : 2.0;
+            sun.intensity = gelap ? 1.9 : 2.4;
+        }
+        terapkanTema();
+        mqGelap.addEventListener('change', terapkanTema);
+
+        /* =====================================================================
+           3. HELPER BENTUK DASAR
+           ===================================================================== */
+        const _mat = {};
+        function M(hex, { r = 0.6, m = 0, op = 1 } = {}) {
+            const k = [hex, r, m, op].join('|');
+            if (!_mat[k]) _mat[k] = new THREE.MeshStandardMaterial({ color: hex, roughness: r, metalness: m, transparent: op < 1, opacity: op });
+            return _mat[k];
+        }
+        function B(p, w, h, d, mt, x = 0, y = 0, z = 0, cast = true) {   // Box
+            const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt);
+            o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o;
+        }
+        function C(p, r, h, mt, x = 0, y = 0, z = 0, eje = 'y', cast = true, seg = 20) {  // Silinder, eje = sumbu panjang
+            const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mt);
+            o.position.set(x, y, z);
+            if (eje === 'x') o.rotation.z = Math.PI / 2;
+            if (eje === 'z') o.rotation.x = Math.PI / 2;
+            o.castShadow = cast; o.receiveShadow = true; p.add(o); return o;
+        }
+        function S(p, r, mt, x = 0, y = 0, z = 0, cast = false) {          // Bola
+            const o = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mt);
+            o.position.set(x, y, z); o.castShadow = cast; p.add(o); return o;
+        }
+
+        /* Pendaftaran komponen + pin (posisi pin disimpan dalam koordinat lokal komponen) */
+        const COMP = {};
+        function reg(id, group, info, ex, base) {
+            group.userData.compId = id;
+            group.position.copy(base);
+            COMP[id] = { id, group, info, pins: {}, ex: ex || V(), base: base.clone() };
+            root.add(group);
+            return COMP[id];
+        }
+        function PIN(id, pid, local, dir, nama, desc, lead = 0.6) {
+            COMP[id].pins[pid] = { id: pid, local: local.clone(), dir: dir.clone().normalize(), nama, desc: desc || (id + ' ' + nama), lead, used: false };
+        }
+
+        /* =====================================================================
+           4. KOMPONEN STRUKTUR
+           ===================================================================== */
+        // ---- Alas ----
+        (function bangunAlas() {
+            const g = new THREE.Group();
+            B(g, 40, 0.5, 24, M(0xc9a36b, { r: 0.85 }), 0, -0.25, 0);
+            reg('alas', g, {
+                nama: 'Alas (papan dasar)', fn: 'Dasar tempat kotak kontrol, jalan, dan tiang penyangga dipasang.',
+                spek: 'Box 40 × 0,5 × 24 cm di (0, -0,25, 0). Permukaan atas y = 0.'
+            }, V(), V());
+        })();
+
+        // ---- Jalan ----
+        (function bangunJalan() {
+            const g = new THREE.Group();
+            B(g, 12, 0.04, 24, M(0x1c1d20, { r: 0.95 }), 8, 0.02, 0, false);
+            for (let z = -11; z <= 11; z += 3) B(g, 0.35, 0.01, 1.5, M(0xf4f4f0, { r: 0.9 }), 8, 0.045, z, false);
+            reg('jalan', g, {
+                nama: 'Jalan', fn: 'Lintasan mobil mainan; garis putus-putus di tengah sepanjang sumbu Z.',
+                spek: 'Bidang hitam 12 (X) × 24 (Z), x dari 2 sampai 14.'
+            }, V(), V());
+        })();
+
+        // ---- Kotak kontrol (dinding, lubang, tutup atas) ----
+        let wallDepan, wallAtas;
+        const matDepan = new THREE.MeshStandardMaterial({ color: 0xf1f3f5, roughness: 0.45 });
+        const matAtas = new THREE.MeshStandardMaterial({ color: 0xf1f3f5, roughness: 0.45 });
+        (function bangunKotak() {
+            const g = new THREE.Group();
+            const dinding = M(0xf1f3f5, { r: 0.45 });
+            // Dinding depan z -0,5..0 dengan lubang bundar untuk poros servo di titik P
+            const sd = new THREE.Shape();
+            sd.moveTo(-19, 0); sd.lineTo(1, 0); sd.lineTo(1, 7.5); sd.lineTo(-19, 7.5); sd.closePath();
+            const hd = new THREE.Path(); hd.absarc(P_SERVO.x, P_SERVO.y, 0.62, 0, Math.PI * 2, true); sd.holes.push(hd);
+            wallDepan = new THREE.Mesh(new THREE.ExtrudeGeometry(sd, { depth: 0.5, bevelEnabled: false, curveSegments: 32 }), matDepan);
+            wallDepan.position.z = -0.5; wallDepan.castShadow = false; wallDepan.receiveShadow = true; g.add(wallDepan);
+            // Dinding belakang
+            B(g, 20, 7.5, 0.5, dinding, -9, 3.75, -8.75);
+            // Dinding kiri (x -19..-18,5) dengan lubang USB-C 1 × 0,6 pada z -6..-5, y 1,2..1,8
+            B(g, 0.5, 1.2, 8, dinding, -18.75, 0.6, -4.5);
+            B(g, 0.5, 5.7, 8, dinding, -18.75, 4.65, -4.5);
+            B(g, 0.5, 0.6, 2.5, dinding, -18.75, 1.5, -7.25);
+            B(g, 0.5, 0.6, 4.5, dinding, -18.75, 1.5, -2.75);
+            // Dinding kanan (x 0,5..1) dengan lubang kabel IR di bawah: z -1,8..-0,6, y 0..0,6
+            B(g, 0.5, 6.9, 8, dinding, 0.75, 4.05, -4.5);
+            B(g, 0.5, 0.6, 6.7, dinding, 0.75, 0.3, -5.15);
+            B(g, 0.5, 0.6, 0.1, dinding, 0.75, 0.3, -0.55);
+            // Tutup atas y 7,5..8 dengan lubang LED (2) dan slot pin buzzer. Bentuk digambar di bidang XY lalu diputar:
+            // koordinat bentuk (sx, sy) => dunia (x, z = -sy).
+            const st = new THREE.Shape();
+            st.moveTo(-19, 0); st.lineTo(1, 0); st.lineTo(1, 9); st.lineTo(-19, 9); st.closePath();
+            for (const x of [-6, -4]) { const h = new THREE.Path(); h.absarc(x, 2, 0.27, 0, Math.PI * 2, true); st.holes.push(h); }
+            const hs = new THREE.Path(); hs.moveTo(-16.6, 4.0); hs.lineTo(-16.1, 4.0); hs.lineTo(-16.1, 5.0); hs.lineTo(-16.6, 5.0); hs.closePath(); st.holes.push(hs);
+            wallAtas = new THREE.Mesh(new THREE.ExtrudeGeometry(st, { depth: 0.5, bevelEnabled: false, curveSegments: 24 }), matAtas);
+            wallAtas.rotation.x = -Math.PI / 2; wallAtas.position.y = 7.5; wallAtas.castShadow = false; wallAtas.receiveShadow = true; g.add(wallAtas);
+            reg('kotak', g, {
+                nama: 'Kotak kontrol', fn: 'Rumah elektronik. Dinding depan dan tutup atas bisa dibuat tembus pandang.',
+                spek: '20 (X) × 8 (Y) × 9 (Z) cm, x -19..1, z -9..0, dinding 0,5 cm. Lubang: USB-C di dinding kiri (1 × 0,6 cm, kabel USB tidak digambar karena bukan komponen dalam daftar), kabel sensor IR di bawah dinding kanan, poros servo di dinding depan.'
+            }, V(), V());
+        })();
+
+        // ---- Stiker TAP KTM (sisi luar dinding depan) ----
+        let stikerFlash;
+        (function bangunStiker() {
+            const g = new THREE.Group();
+            const c = document.createElement('canvas'); c.width = 520; c.height = 325;
+            const x = c.getContext('2d');
+            x.fillStyle = '#f7f9fc'; x.fillRect(0, 0, 520, 325);
+            x.strokeStyle = '#1769e0'; x.lineWidth = 8; x.strokeRect(6, 6, 508, 313);
+            // gambar kartu
+            x.fillStyle = '#ffffff'; x.strokeStyle = '#2a3340'; x.lineWidth = 6;
+            x.beginPath(); x.moveTo(40, 60); x.arcTo(220, 60, 220, 70, 14); x.arcTo(220, 170, 210, 170, 14); x.arcTo(40, 170, 40, 160, 14); x.arcTo(40, 60, 50, 60, 14); x.closePath(); x.fill(); x.stroke();
+            x.fillStyle = '#1769e0'; x.fillRect(46, 66, 168, 26);
+            x.fillStyle = '#d9b24a'; x.fillRect(60, 110, 38, 30);
+            x.fillStyle = '#9aa4b2'; x.fillRect(112, 112, 90, 8); x.fillRect(112, 130, 60, 8);
+            // gelombang
+            x.strokeStyle = '#1769e0'; x.lineWidth = 8; x.lineCap = 'round';
+            for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(250, 115, 26 + i * 24, -0.7, 0.7); x.stroke(); }
+            x.fillStyle = '#14181d'; x.font = '800 78px system-ui,Arial,sans-serif'; x.textAlign = 'center';
+            x.fillText('TAP KTM', 260, 270);
+            const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+            const p = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.25), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }));
+            p.receiveShadow = true; g.add(p);
+            // lapisan kilat (hijau = terdaftar, merah = ditolak)
+            stikerFlash = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 3.25), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0, depthWrite: false }));
+            stikerFlash.position.z = 0.01; g.add(stikerFlash);
+            reg('stiker', g, {
+                nama: 'Stiker "TAP KTM"', fn: 'Menandai tempat menempelkan KTM; tepat di depan antena RC522 di sisi dalam dinding.',
+                spek: 'Stiker bergambar kartu, di sisi luar dinding depan pada titik (-12, 4, 0).'
+            }, V(0, 0, 0), V(-12, 4, 0.02));
+        })();
+
+        // ---- Tiang penyangga ----
+        (function bangunTiang() {
+            const g = new THREE.Group();
+            B(g, 2, 6, 2, M(0x8f969f, { r: 0.8 }));
+            reg('tiang', g, {
+                nama: 'Tiang penyangga', fn: 'Penahan ujung lengan palang saat tertutup dan dudukan sensor IR.',
+                spek: 'Box 2 × 6 × 2 cm di (16, 3, 0,8). Ujung lengan menyentuh sisi kirinya (x = 15).'
+            }, V(), V(16, 3, 0.8));
+        })();
+
+        // ---- Mobil mainan ----
+        let mobil;
+        (function bangunMobil() {
+            const g = new THREE.Group();
+            B(g, 5, 3, 3, M(0x1e63e0, { r: 0.45, m: 0.1 }));
+            B(g, 4.2, 1.0, 0.06, M(0xa9d4ff, { r: 0.2 }), 0, 0.55, -1.53, false);      // kaca depan (arah -Z)
+            B(g, 0.7, 0.4, 0.06, M(0xffe9a0, { r: 0.3 }), -1.7, -0.6, -1.53, false);
+            B(g, 0.7, 0.4, 0.06, M(0xffe9a0, { r: 0.3 }), 1.7, -0.6, -1.53, false);
+            B(g, 0.7, 0.4, 0.06, M(0xd62828, { r: 0.3 }), -1.7, -0.6, 1.53, false);
+            B(g, 0.7, 0.4, 0.06, M(0xd62828, { r: 0.3 }), 1.7, -0.6, 1.53, false);
+            // ASUMSI: mobil terangkat 0,3 cm dari jalan supaya kabel sensor IR (di atas alas) bisa lewat di bawahnya
+            mobil = reg('mobil', g, {
+                nama: 'Mobil mainan', fn: 'Kendaraan uji. Digeser sepanjang Z (12 → -12) melewati bawah lengan palang dan di depan sensor IR.',
+                spek: 'Box 5 × 3 × 3 cm (biru). Jalur x = 8. Dideteksi sensor IR bila jarak < 15 cm.'
+            }, V(), V(8, 1.8, 12));
+        })();
+
+        /* =====================================================================
+           5. KOMPONEN ELEKTRONIK
+           ===================================================================== */
+        // ---- Breadboard MB-102 830 titik ----
+        (function bangunBreadboard() {
+            const g = new THREE.Group();
+            B(g, 16.5, 1.0, 5.5, M(0xf3f1ea, { r: 0.75 }));
+            B(g, 16.5, 0.02, 0.5, M(0xd3d0c4, { r: 0.8 }), 0, 0.5, 0, false);          // alur tengah
+            const lubang = new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, 0.03, 0.1),
+                new THREE.MeshStandardMaterial({ color: 0x2a2a2e, roughness: 0.9 }), 830);
+            const m4 = new THREE.Matrix4(); let n = 0;
+            for (let c = 0; c < 63; c++) for (const s of [-1, 1]) for (let k = 0; k < 5; k++) {
+                m4.setPosition((c - 31) * PITCH, 0.51, s * (0.508 + PITCH * k)); lubang.setMatrixAt(n++, m4);
+            }
+            for (const rid in RAIL) for (let j = 0; j < 50; j++) { m4.setPosition(slotX(j), 0.51, RAIL[rid].zl); lubang.setMatrixAt(n++, m4); }
+            lubang.instanceMatrix.needsUpdate = true; lubang.userData.noPick = true; g.add(lubang);   // total 830 titik
+            for (const rid in RAIL) B(g, 15.2, 0.012, 0.07, M(RAIL[rid].warna, { r: 0.6 }), 0, 0.506, RAIL[rid].sz, false);
+            reg('bb', g, {
+                nama: 'Breadboard MB-102 830 titik', fn: 'Papan percobaan tanpa solder: tempat ESP32 berdiri dan penyambung rel daya.',
+                spek: '16,5 × 5,5 × 1 cm, putih, 630 titik terminal + 4 rel × 50 titik. Rel: 3V3 (merah muda), 5V (merah), GND (biru), satu rel dibiarkan kosong.'
+            }, V(0, 0, 0), BB_C);
+        })();
+
+        // ---- ESP32 DevKit V1 30 pin ----
+        (function bangunESP32() {
+            const g = new THREE.Group();
+            const pcb = M(0x14171d, { r: 0.45 }), hitam = M(0x0d0d0f, { r: 0.6 }), perak = M(0xb9bdc5, { m: 0.85, r: 0.3 }), emas = M(0xd9b24a, { m: 0.9, r: 0.3 });
+            B(g, 5.2, 0.12, 2.8, pcb, 0, 0.31, 0);                                     // PCB
+            B(g, 1.7, 0.3, 1.8, perak, 0.95, 0.52, 0);                                 // pelindung modul WROOM
+            B(g, 0.8, 0.04, 1.8, M(0x23262b), 2.2, 0.39, 0, false);                    // area antena
+            for (let i = 0; i < 4; i++) B(g, 0.55, 0.01, 0.06, emas, 2.2, 0.415, -0.6 + i * 0.4, false);
+            B(g, 0.9, 0.32, 0.9, perak, -2.275, 0.53, 0);                              // port USB Type-C (menghadap -X)
+            B(g, 0.04, 0.16, 0.68, hitam, -2.72, 0.53, 0, false);
+            B(g, 0.5, 0.1, 0.5, hitam, -1.1, 0.43, 0.6);                               // chip CH340
+            S(g, 0.04, M(0xdddddd), -1.25, 0.49, 0.75);
+            B(g, 0.35, 0.2, 0.35, M(0x888b91), -1.5, 0.47, -0.95);                     // tombol EN
+            B(g, 0.35, 0.2, 0.35, M(0x888b91), -1.5, 0.47, 0.0);                       // tombol BOOT
+            B(g, 0.6, 0.15, 0.6, hitam, -0.3, 0.44, -0.7);                             // regulator
+            C(g, 0.06, 0.06, M(0x2e7dff), -0.2, 0.43, 0.8, 'y', false);               // LED biru kecil
+            for (const side of ['L', 'R']) {
+                const z = side === 'L' ? -1.27 : 1.27, arr = side === 'L' ? ESP_KIRI : ESP_KANAN;
+                B(g, 15 * PITCH, 0.25, PITCH, hitam, 0, 0.125, z);                       // header pin hitam
+                arr.forEach((nama, i) => {
+                    const x = (7 - i) * PITCH;
+                    B(g, 0.07, 0.3, 0.07, emas, x, 0.52, z, false);                        // ujung pin (atas pin = y 0,67)
+                });
+            }
+            reg('esp32', g, {
+                nama: 'ESP32 DevKit V1 (30 pin)', fn: 'Otak sistem: membaca RFID lewat SPI, membaca sensor IR, menggerakkan servo, LED, dan buzzer sesuai state machine.',
+                spek: '±5,2 × 2,8 cm, header pin hitam di kedua sisi panjang, port USB Type-C menghadap -X (ke lubang dinding kiri), chip USB-serial CH340. Logika 3,3 V; VIN = 5 V dari USB.'
+            }, V(0, 14, 0), ESP_C);
+            const PIN_ATAS = 0.67;
+            ['L', 'R'].forEach(side => {
+                const arr = side === 'L' ? ESP_KIRI : ESP_KANAN, z = side === 'L' ? -1.27 : 1.27;
+                arr.forEach((nama, i) => {
+                    const id = (side === 'R' && nama === 'GND') ? 'GND2' : nama;
+                    PIN('esp32', id, V((7 - i) * PITCH, PIN_ATAS, z), V(0, 0.8, side === 'L' ? -0.6 : 0.6), nama, 'ESP32 ' + nama, 0.6);
+                    COMP.esp32.pins[id].sisi = side;
+                });
+            });
+        })();
+
+        // ---- Modul RFID RC522 ----
+        (function bangunRC522() {
+            const g = new THREE.Group();
+            const biru = M(0x1a56b8, { r: 0.35, m: 0.1 }), emas = M(0xe0b84e, { m: 0.8, r: 0.35 }), hitam = M(0x0d0d0f, { r: 0.6 });
+            B(g, 6, 4, 0.15, biru);                                                    // papan biru 4 × 6 cm
+            // antena persegi di sisi +Z (menghadap dinding)
+            for (let i = 0; i < 3; i++) {
+                const w = 4.4 - i * 0.55, h = 2.9 - i * 0.55, t = 0.08, cx = 0.45, cy = 0.2, z = 0.08;
+                B(g, w, t, 0.02, emas, cx, cy + h / 2, z, false); B(g, w, t, 0.02, emas, cx, cy - h / 2, z, false);
+                B(g, t, h, 0.02, emas, cx - w / 2, cy, z, false); B(g, t, h, 0.02, emas, cx + w / 2, cy, z, false);
+            }
+            B(g, 0.8, 0.8, 0.1, hitam, 1.2, -0.3, -0.12);                              // chip MFRC522 di sisi belakang
+            B(g, 0.5, 0.25, 0.12, M(0xc0c4cc, { m: 0.8, r: 0.3 }), -1.3, 0.8, -0.12);   // kristal
+            B(g, 8 * PITCH, 0.254, 0.25, hitam, 0, -1.5, -0.2);                        // header 8 pin (di sisi komponen)
+            const nama = ['SDA', 'SCK', 'MOSI', 'MISO', 'IRQ', 'GND', 'RST', '3.3V'];
+            nama.forEach((n, j) => {
+                const x = (3.5 - j) * PITCH;                                             // dilihat dari sisi komponen: SDA di kiri (= +X dunia)
+                C(g, 0.032, 0.575, emas, x, -1.5, -0.3875, 'z', false, 8);               // pin menjulur ke -Z
+            });
+            reg('rc522', g, {
+                nama: 'Modul RFID RC522', fn: 'Membaca UID kartu KTM (13,56 MHz) lewat SPI. Antena menghadap dinding depan.',
+                spek: '4 × 6 cm, papan biru, header 8 pin (SDA, SCK, MOSI, MISO, IRQ, GND, RST, 3.3V), antena persegi. Hanya 3,3 V!'
+            }, V(-6, 10, 10), V(-12, 4, -0.8));
+            nama.forEach((n, j) => {
+                const id = n === '3.3V' ? '3V3' : n;
+                PIN('rc522', id, V((3.5 - j) * PITCH, -1.5, -0.675), V(0, -0.15, -1), n, 'RC522 ' + n, 0.6);
+            });
+        })();
+
+        // ---- Servo SG90 (asal koordinat lokal = poros, sumbu +Z menuju luar dinding) ----
+        let hornServo;
+        (function bangunServo() {
+            const g = new THREE.Group();
+            const biru = M(0x2d5fc4, { r: 0.5 }), putih = M(0xf3f3ee, { r: 0.5 }), hitam = M(0x101012, { r: 0.7 });
+            // ASUMSI: tinggi badan 2,25 cm (±2,3) agar badan tepat 2,25 dari sisi atas ke belakang
+            B(g, 2.22, 1.18, 2.25, biru, -0.51, 0, -1.625);                            // badan
+            B(g, 3.1, 1.18, 0.17, biru, -0.51, 0, -1.05);                              // telinga pemasangan (total 3,1 cm)
+            for (const dx of [-1.31, 1.31]) C(g, 0.12, 0.2, hitam, -0.51 + dx, 0, -1.05, 'z', false, 12);
+            C(g, 0.55, 0.4, biru, 0, 0, -0.3, 'z');                                    // rumah roda gigi (menembus lubang dinding)
+            C(g, 0.22, 0.46, M(0xcfd2d8, { m: 0.7, r: 0.35 }), 0, 0, 0.125, 'z', false, 12);   // poros
+            hornServo = new THREE.Group();                                             // horn putih (berputar bersama lengan)
+            C(hornServo, 0.42, 0.23, putih, 0, 0, 0.235, 'z', false, 16);
+            B(hornServo, 3.6, 0.42, 0.1, putih, 0, 0, 0.17, false);
+            B(hornServo, 0.42, 3.6, 0.1, putih, 0, 0, 0.17, false);
+            g.add(hornServo);
+            reg('servo', g, {
+                nama: 'Servo SG90', fn: 'Menggerakkan lengan palang: 0° = tertutup, 90° = terbuka.',
+                spek: 'Badan 2,22 × 1,18 cm, tinggi ±2,3 cm, telinga pemasangan ±3,1 cm, poros keluar dari sisi atas menembus dinding depan, horn putih di luar dinding. Kabel: oranye = sinyal, merah = V+ (5V), coklat = GND.'
+            }, V(5, 12, -4), P_SERVO);
+            PIN('servo', 'SIG', V(-0.51, PITCH, -2.75), V(0, -0.1, -1), 'SIG', 'Servo sinyal (oranye)', 0.6);
+            PIN('servo', 'VCC', V(-0.51, 0, -2.75), V(0, -0.1, -1), 'V+', 'Servo V+ (merah)', 0.6);
+            PIN('servo', 'GND', V(-0.51, -PITCH, -2.75), V(0, -0.1, -1), 'GND', 'Servo GND (coklat)', 0.6);
+        })();
+
+        // ---- Dudukan servo (foam board) ----
+        (function bangunDudukan() {
+            const g = new THREE.Group();
+            B(g, 3.1, 4.91, 2.25, M(0xefe6c8, { r: 0.95 }));
+            B(g, 3.12, 0.05, 2.27, M(0xffffff, { r: 0.9 }), 0, 2.4, 0, false);
+            B(g, 3.12, 0.05, 2.27, M(0xffffff, { r: 0.9 }), 0, -2.4, 0, false);
+            reg('dudukan', g, {
+                nama: 'Dudukan servo (foam board)', fn: 'Menahan badan servo sejajar dengan lubang poros di dinding depan.',
+                spek: 'Blok foam board 3,1 × 4,9 × 2,25 cm di bawah servo.'
+            }, V(), V(-1.55, 2.455, -1.625));
+        })();
+
+        // ---- Lengan palang ----
+        let lengan;
+        (function bangunLengan() {
+            const g = new THREE.Group();
+            for (let i = 0; i < 8; i++) B(g, 2, 1.5, 0.5, M(i % 2 === 0 ? 0xd32f2f : 0xf5f5f5, { r: 0.5 }), i * 2 + 1, 0, 0);   // belang tiap 2 cm
+            C(g, 0.18, 0.06, M(0x9aa0a8, { m: 0.8, r: 0.3 }), 0, 0, 0.28, 'z', false, 12);                                         // sekrup horn
+            lengan = reg('lengan', g, {
+                nama: 'Lengan palang', fn: 'Batang yang menutup/membuka jalan. Menempel pada horn servo, berputar pada sumbu Z di titik P.',
+                spek: 'Box 16 × 1,5 × 0,5 cm, belang merah-putih tiap 2 cm. Tertutup (0°): mendatar ke +X di y = 5,5; terbuka (90°): tegak ke atas. Panjang 16 cm diukur dari titik poros sehingga ujungnya menyentuh tiang (x = 15).'
+            }, V(10, 6, 12), V(P_SERVO.x, P_SERVO.y, 0.6));
+        })();
+
+        // ---- Sensor IR FC-51 ----
+        let irLedMat;
+        (function bangunIR() {
+            const g = new THREE.Group();
+            const biru = M(0x1a56b8, { r: 0.4 }), hitam = M(0x0d0d0f, { r: 0.6 }), emas = M(0xe0b84e, { m: 0.8, r: 0.35 });
+            B(g, 0.16, 3.2, 1.4, biru);                                                // papan (tipis pada sumbu X, menempel pada tiang)
+            // dua "mata" IR menghadap -X (ASUMSI: digeser ke tengah papan agar sejajar badan mobil)
+            C(g, 0.15, 0.55, M(0xe9f4ff, { r: 0.1, op: 0.85 }), -0.35, 0.3, -0.38, 'x', false, 14);   // pemancar IR (bening)
+            C(g, 0.15, 0.55, M(0x15171a, { r: 0.2 }), -0.35, 0.3, 0.38, 'x', false, 14);              // penerima (gelap)
+            B(g, 0.3, 0.7, 0.7, M(0x1456d9, { r: 0.4 }), -0.23, -0.35, 0);              // potensio biru
+            C(g, 0.1, 0.06, M(0xeeeeee, { m: 0.6 }), -0.4, -0.35, 0, 'x', false, 10);
+            B(g, 0.2, 0.45, 0.25, hitam, -0.18, -0.95, -0.05);                          // IC LM393
+            C(g, 0.07, 0.06, M(0x22c55e), -0.19, -0.9, -0.45, 'x', false, 10);          // LED daya (hijau)
+            irLedMat = new THREE.MeshStandardMaterial({ color: 0x5a1010, roughness: 0.4, emissive: 0x000000 });
+            const lo = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 10), irLedMat);   // LED keluaran (merah)
+            lo.rotation.z = Math.PI / 2; lo.position.set(-0.19, -0.9, 0.45); g.add(lo);
+            B(g, 0.25, 0.25, 0.762, hitam, -0.2, -1.45, 0);                             // header 3 pin
+            for (const dz of [-PITCH, 0, PITCH]) C(g, 0.032, 0.65, emas, -0.2, -1.675, dz, 'y', false, 8);   // pin menjulur ke bawah
+            reg('ir', g, {
+                nama: 'Sensor IR FC-51', fn: 'Mendeteksi mobil di jalan (jarak < 15 cm). OUT = LOW saat ada benda; LED merah di papan menyala.',
+                spek: 'Papan biru kecil 3,2 × 1,4 cm, dua mata IR (pemancar bening + penerima gelap), potensio biru, pin OUT, VCC, GND. Hanya 3,3 V! Menempel di sisi -X tiang pada y = 2,5.'
+            }, V(8, 7, 8), V(14.92, 2.5, 0.8));
+            PIN('ir', 'OUT', V(-0.2, -2.0, -PITCH), V(0, -1, 0), 'OUT', 'Sensor IR OUT', 0.25);
+            PIN('ir', 'VCC', V(-0.2, -2.0, 0), V(0, -1, 0), 'VCC', 'Sensor IR VCC', 0.25);
+            PIN('ir', 'GND', V(-0.2, -2.0, PITCH), V(0, -1, 0), 'GND', 'Sensor IR GND', 0.25);
+        })();
+
+        // ---- LED 5 mm (merah / hijau) ----
+        const LED = {};
+        function bangunLED(id, hex, nama, x, ex) {
+            const g = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({ color: hex, roughness: 0.2, transparent: true, opacity: 0.9, emissive: 0x000000 });
+            C(g, 0.29, 0.06, M(hex, { r: 0.3, op: 0.9 }), 0, 0.03, 0, 'y', false, 20);   // flensa
+            C(g, 0.25, 0.25, mat, 0, 0.125, 0, 'y', false, 20);                        // badan
+            const kubah = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat);
+            kubah.position.y = 0.25; g.add(kubah);                                     // kepala menonjol total 0,5 cm di atas tutup
+            C(g, 0.25, 0.5, M(hex, { r: 0.3, op: 0.6 }), 0, -0.25, 0, 'y', false, 16);   // badan di dalam tutup
+            const logam = M(0xc8ccd2, { m: 0.85, r: 0.3 });
+            C(g, 0.035, 1.5, logam, 0.127, -1.25, 0, 'y', false, 8);                   // kaki anoda (panjang) ke y = 6,0
+            C(g, 0.035, 1.1, logam, -0.127, -1.05, 0, 'y', false, 8);                  // kaki katoda (pendek) ke y = 6,4
+            const luz = new THREE.PointLight(hex, 0, 7, 2); luz.position.y = 0.6; g.add(luz);
+            reg(id, g, {
+                nama: 'LED ' + nama + ' 5 mm', fn: nama === 'merah' ? 'Indikator TERTUTUP / tap ditolak (berkedip).' : 'Indikator TERBUKA (kartu terdaftar).',
+                spek: 'LED 5 mm ' + nama + ', dipasang di tutup atas, kepala menonjol 0,5 cm. Kaki panjang = anoda (lewat resistor 220 Ω ke GPIO), kaki pendek = katoda (ke GND).'
+            }, ex, V(x, 8, -2));
+            PIN(id, 'ANODA', V(0.127, -2.0, 0), V(0, -0.2, -1), 'anoda', 'Anoda LED ' + nama, 0.4);
+            PIN(id, 'KATODA', V(-0.127, -1.6, 0), V(0, -0.3, -1), 'katoda', 'Katoda LED ' + nama, 0.6);
+            COMP[id].pins.KATODA.desc = 'Katoda LED ' + nama;
+            LED[id] = { mat, luz, hex };
+        }
+        bangunLED('ledR', 0xff2a2a, 'merah', -6, V(-3, 11, 5));
+        bangunLED('ledG', 0x22d36a, 'hijau', -4, V(3, 11, 5));
+
+        // ---- Resistor 220 Ω (gelang merah-merah-coklat) ----
+        function bangunResistor(id, nama, xAnoda, ex) {
+            const g = new THREE.Group();
+            const logam = M(0xc8ccd2, { m: 0.85, r: 0.3 });
+            C(g, 0.12, 0.63, M(0xd8b98a, { r: 0.7 }), 0, 0, 0, 'x', false, 16);
+            for (const [dx, hex] of [[-0.2, 0xd62d20], [-0.1, 0xd62d20], [0.0, 0x6b3a1a], [0.22, 0xd4af37]]) C(g, 0.128, 0.06, M(hex, { r: 0.5 }), dx, 0, 0, 'x', false, 16);
+            C(g, 0.025, 0.785, logam, -0.7075, 0, 0, 'x', false, 8);
+            C(g, 0.025, 0.785, logam, 0.7075, 0, 0, 'x', false, 8);
+            reg(id, g, {
+                nama: 'Resistor 220 Ω (LED ' + nama + ')', fn: 'Pembatas arus LED ' + nama + ' (merah-merah-coklat-emas).',
+                spek: '220 Ω ±5%, 1/4 W. Kaki B disolder ke kaki anoda LED, kaki A ke GPIO ' + (nama === 'merah' ? '27' : '26') + '.'
+            }, ex, V(xAnoda, 6.0, -3.1));
+            COMP[id].group.rotation.y = -Math.PI / 2;     // kaki B (lokal +X) menunjuk ke +Z (ke arah kaki anoda LED)
+            PIN(id, 'A', V(-1.1, 0, 0), V(-1, -0.1, 0), 'A', 'resistor 220 Ω lalu anoda LED ' + nama, 0.5);
+            PIN(id, 'B', V(1.1, 0, 0), V(1, 0, 0), 'B', 'Kaki B resistor (' + nama + ')', 0.2);
+            const sj = S(g, 0.07, M(0x9ea3aa, { m: 0.7, r: 0.4 }), 1.1, 0, 0);      // titik solder pada sambungan
+        }
+        bangunResistor('resR', 'merah', -6 + 0.127, V(-3, 6, 0));
+        bangunResistor('resG', 'hijau', -4 + 0.127, V(3, 6, 0));
+
+        // ---- Buzzer modul 3 pin ----
+        (function bangunBuzzer() {
+            const g = new THREE.Group();
+            B(g, 3.2, 0.16, 1.3, M(0x1a56b8, { r: 0.4 }), 0, -0.42, 0);                // papan biru
+            C(g, 0.6, 0.84, M(0x111113, { r: 0.5 }), 0.3, 0.08, 0, 'y', true, 28);     // buzzer hitam diameter 1,2
+            C(g, 0.12, 0.02, M(0x2a2a2e), 0.3, 0.5, 0, 'y', false, 12);
+            const lub = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.05, 8, 16), M(0xd9b24a, { m: 0.8, r: 0.35 }));
+            lub.rotation.x = Math.PI / 2; lub.position.set(1.3, -0.33, 0); g.add(lub);   // lubang baut
+            B(g, PITCH, 0.25, 0.9, M(0x0d0d0f, { r: 0.6 }), -1.35, -0.215, 0);          // header 3 pin
+            const emas = M(0xd9b24a, { m: 0.9, r: 0.3 });
+            for (const dz of [-PITCH, 0, PITCH]) C(g, 0.03, 1.6, emas, -1.35, -0.7, dz, 'y', false, 8);   // pin menembus slot tutup ke y = 7,0
+            reg('buzzer', g, {
+                nama: 'Modul buzzer 3 pin', fn: 'Bunyi bip: 1 bip tap terdaftar, 3 bip tap ditolak, 2 bip bila penutupan terhalang.',
+                spek: '3,2 × 1,3 × 1 cm, papan biru, lubang baut, pin I/O, VCC, GND. Terbaring datar di tutup atas pada (-15, 8,5, -4,5).'
+            }, V(0, 9, 6), V(-15, 8.5, -4.5));
+            PIN('buzzer', 'IO', V(-1.35, -1.5, -PITCH), V(0, -0.2, -1), 'I/O', 'Buzzer I/O', 0.6);
+            PIN('buzzer', 'VCC', V(-1.35, -1.5, 0), V(0, -0.2, -1), 'VCC', 'Buzzer VCC', 0.6);
+            PIN('buzzer', 'GND', V(-1.35, -1.5, PITCH), V(0, -0.2, -1), 'GND', 'Buzzer GND', 0.6);
+        })();
+
+        // ---- Kapasitor elektrolit 470 µF 16 V ----
+        (function bangunKapasitor() {
+            const g = new THREE.Group();
+            C(g, 0.315, 1.1, M(0x17181b, { r: 0.5 }), 0, 1.1, 0, 'y', true, 24);        // silinder hitam
+            const strip = new THREE.Mesh(new THREE.CylinderGeometry(0.322, 0.322, 1.0, 16, 1, true, -Math.PI / 6, Math.PI / 3),
+                new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.5, side: THREE.DoubleSide }));
+            strip.position.y = 1.1; g.add(strip);                                      // strip putih di sisi kaki negatif (+Z)
+            C(g, 0.3, 0.02, M(0xc3c7cd, { m: 0.8, r: 0.35 }), 0, 1.66, 0, 'y', false, 20);
+            B(g, 0.5, 0.005, 0.04, M(0x555a61), 0, 1.675, 0, false); B(g, 0.04, 0.005, 0.5, M(0x555a61), 0, 1.675, 0, false);
+            const logam = M(0xc8ccd2, { m: 0.85, r: 0.3 });
+            C(g, 0.03, 0.95, logam, 0, 0.075, -0.25, 'y', false, 8);                   // kaki + (lebih panjang; sisa panjang tertanam di rel)
+            C(g, 0.03, 0.65, logam, 0, 0.225, 0.25, 'y', false, 8);                    // kaki - (strip)
+            reg('cap', g, {
+                nama: 'Kapasitor elektrolit 470 µF 16 V', fn: 'Meredam lonjakan arus saat servo bergerak sehingga tegangan 5V stabil dan ESP32 tidak reset.',
+                spek: 'Silinder hitam ±6,3 × 11 mm, strip putih di sisi kaki negatif, kaki positif lebih panjang. Kaki + langsung ke rel 5V, kaki - langsung ke rel GND (dekat servo).'
+            }, V(0, 10, 6), V(-9 + slotX(J_KAP), 1.0, -5.5 + (RAIL.R5V.zl + RAIL.RGND.zl) / 2));
+            PIN('cap', 'PLUS', V(0, 0, -0.25), V(0, 1, 0), '+', 'Kapasitor +', 0.5);
+            PIN('cap', 'MINUS', V(0, 0, 0.25), V(0, 1, 0), '-', 'Kapasitor - (strip)', 0.5);
+        })();
+
+        /* =====================================================================
+           6. TITIK SAMBUNG REL (slot dialokasikan dari data kabel) & ARAH PIN
+           ===================================================================== */
+        root.updateMatrixWorld(true);
+        const TAP = {};                       // kunci: idKabel + ':dari' / ':ke'
+        function dunia(idKomp, idPin) {
+            const c = COMP[idKomp], p = c.pins[idPin];
+            if (!p) throw new Error('Pin tidak ditemukan: ' + idKomp + '.' + idPin);
+            return c.group.localToWorld(p.local.clone());
+        }
+        function alokasiTap() {
+            const dipakai = { R3V3: [], RNC: [], R5V: [J_KAP], RGND: [J_KAP] };
+            const daftar = [];
+            KABEL.forEach(k => ['dari', 'ke'].forEach(s => {
+                if (k[s][0] === 'bb') {
+                    const lain = s === 'dari' ? k.ke : k.dari;
+                    daftar.push({ k, s, rail: k[s][1], xw: dunia(lain[0], lain[1]).x });
+                }
+            }));
+            daftar.sort((a, b) => a.xw - b.xw);
+            daftar.forEach(d => {
+                let j0 = Math.round(24.5 + (d.xw - BB_C.x) / 0.3);
+                j0 = Math.max(1, Math.min(48, j0));
+                const pakai = dipakai[d.rail];
+                for (let o = 0; o < 50; o++) {
+                    let ok = false;
+                    for (const j of (o === 0 ? [j0] : [j0 + o, j0 - o])) {
+                        if (j < 0 || j > 49) continue;
+                        if (pakai.every(u => Math.abs(u - j) >= 2)) { pakai.push(j); TAP[d.k.id + ':' + d.s] = { rail: d.rail, j }; ok = true; break; }
+                    }
+                    if (ok) break;
+                }
+            });
+        }
+        alokasiTap();
+        function tapLokal(t) { const r = RAIL[t.rail]; return V(slotX(t.j), 0.5, r.zl); }
+
+        /* =====================================================================
+           7. LABEL (sprite menghadap kamera)
+           ===================================================================== */
+        const LABELS = [];
+        const _texLabel = {};
+        function spriteTeks(teks, h) {
+            let tex = _texLabel[teks];
+            if (!tex) {
+                const fs = 44, c = document.createElement('canvas'), x = c.getContext('2d');
+                x.font = `600 ${fs}px system-ui,Arial,sans-serif`;
+                const w = Math.ceil(x.measureText(teks).width) + 30; c.width = w; c.height = fs + 24;
+                x.font = `600 ${fs}px system-ui,Arial,sans-serif`; x.textBaseline = 'middle'; x.textAlign = 'center';
+                const r = 14; x.fillStyle = 'rgba(255,255,255,0.93)'; x.strokeStyle = 'rgba(20,24,29,0.35)'; x.lineWidth = 3;
+                x.beginPath(); x.moveTo(r, 2); x.arcTo(w - 2, 2, w - 2, c.height - 2, r); x.arcTo(w - 2, c.height - 2, 2, c.height - 2, r);
+                x.arcTo(2, c.height - 2, 2, 2, r); x.arcTo(2, 2, w - 2, 2, r); x.closePath(); x.fill(); x.stroke();
+                x.fillStyle = '#14181d'; x.fillText(teks, w / 2, c.height / 2 + 2);
+                tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.userData = { rasio: w / c.height };
+                _texLabel[teks] = tex;
+            }
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+            sp.scale.set(h * tex.userData.rasio, h, 1); sp.renderOrder = 20; sp.userData.noPick = true;
+            LABELS.push(sp); return sp;
+        }
+        function pasangLabel(grup, teks, h, posLokal, garisDari) {
+            const sp = spriteTeks(teks, h); sp.position.copy(posLokal); grup.add(sp);
+            if (garisDari) {
+                const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([garisDari, posLokal]), new THREE.LineBasicMaterial({ color: 0x6b7380 }));
+                ln.userData.noPick = true; LABELS.push(ln); grup.add(ln);
+            }
+        }
+
+        /* =====================================================================
+           8. KABEL (Tube berwarna) — jalur dihitung dari data
+           ===================================================================== */
+        const kabelGroup = new THREE.Group(); root.add(kabelGroup);
+        KABEL.forEach(k => {
+            k.hex = WARNA[k.w];
+            k.mat = new THREE.MeshStandardMaterial({ color: k.hex, roughness: 0.45, emissive: 0x000000, emissiveIntensity: 1 });
+            k.matPick = new THREE.MeshBasicMaterial({ visible: false });
+        });
+
+        // tandai pin yang dipakai (untuk label) berdasarkan data
+        KABEL.forEach(k => ['dari', 'ke'].forEach(s => { if (k[s][0] !== 'bb') COMP[k[s][0]].pins[k[s][1]].used = true; }));
+        COMP.cap.pins.PLUS.used = true; COMP.cap.pins.MINUS.used = true;
+
+        function ujung(k, s) {
+            const ep = k[s];
+            if (ep[0] === 'bb') {
+                const t = TAP[k.id + ':' + s], c = COMP.bb;
+                const pos = c.group.localToWorld(tapLokal(t));
+                const dir = V(0, 1, RAIL[t.rail].zl > 0 ? 0.25 : -0.25).normalize();
+                return { pos, dir, lead: 0.8 };
+            }
+            const c = COMP[ep[0]], p = c.pins[ep[1]];
+            return { pos: c.group.localToWorld(p.local.clone()), dir: p.dir.clone().transformDirection(c.group.matrixWorld), lead: p.lead };
+        }
+        function viaIR(k, A, idx) {
+            // kabel sensor IR: turun ke alas, menyusuri alas melewati jalan, masuk lewat lubang dinding kanan,
+            // lalu naik menyusuri celah antara dudukan servo dan dinding.
+            const zh = -1.5 + idx * 0.3, xk = 0.08 + 0.17 * idx, zp = A.pos.z, x0 = A.pos.x, y = 0.13;
+            const pts = [];
+            [x0 - 1.7, x0 - 5.7, x0 - 9.7, x0 - 12.5].forEach(x => { const t = (x0 - x) / (x0 - 1.0); pts.push(V(x, y, zp + (zh - zp) * t)); });
+            pts.push(V(1.4, y, zh), V(0.75, y, zh), V(xk, y, zh - 0.35), V(xk, y, -3.6));
+            return pts;
+        }
+        function rutaKabel(k, idx) {
+            const A = ujung(k, 'dari'), B2 = ujung(k, 'ke');
+            const pts = [A.pos.clone(), A.pos.clone().addScaledVector(A.dir, A.lead)];
+            if (k.via === 'ir') viaIR(k, A, KABEL.filter(q => q.via === 'ir').indexOf(k)).forEach(p => pts.push(p));
+            const P0 = pts[pts.length - 1].clone();
+            const B1 = B2.pos.clone().addScaledVector(B2.dir, B2.lead);
+            const maxY = Math.max(P0.y, B1.y);
+            let top = maxY + 0.5 + (idx % 7) * 0.42;
+            if (top > 7.2 && maxY < 6.9) top = 7.2; else if (top < maxY + 0.3) top = maxY + 0.3;
+            const off = ((idx % 5) - 2) * 0.14;
+            const dx = B1.x - P0.x, dz = B1.z - P0.z, L = Math.hypot(dx, dz) || 1, nx = -dz / L, nz = dx / L;
+            [1 / 3, 2 / 3].forEach(t => pts.push(V(P0.x + dx * t + nx * off, top, P0.z + dz * t + nz * off)));
+            pts.push(B1, B2.pos.clone());
+            // buang titik kembar agar kurva stabil
+            const bersih = [pts[0]];
+            for (let i = 1; i < pts.length; i++) if (pts[i].distanceTo(bersih[bersih.length - 1]) > 1e-3) bersih.push(pts[i]);
+            return { A, B: B2, pts: bersih };
+        }
+        function bangunKabel() {
+            for (const c of [...kabelGroup.children]) { kabelGroup.remove(c); c.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+            root.updateMatrixWorld(true);
+            KABEL.forEach((k, idx) => {
+                const r = rutaKabel(k, idx);
+                const kurva = new THREE.CatmullRomCurve3(r.pts, false, 'centripetal');
+                const g = new THREE.Group(); g.userData.kabelId = k.id;
+                const tabung = new THREE.Mesh(new THREE.TubeGeometry(kurva, 120, 0.075, 6, false), k.mat);
+                tabung.castShadow = false; tabung.receiveShadow = true; g.add(tabung);
+                const pick = new THREE.Mesh(new THREE.TubeGeometry(kurva, 48, 0.3, 5, false), k.matPick); g.add(pick);   // area sentuh lebih tebal
+                // ujung bertitik: bola + selongsong kecil searah kabel
+                [[r.A.pos, kurva.getTangent(0)], [r.B.pos, kurva.getTangent(1).negate()]].forEach(([p, arah]) => {
+                    S(g, 0.1, k.mat, p.x, p.y, p.z);
+                    const sel = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10), k.mat);
+                    sel.quaternion.setFromUnitVectors(V(0, 1, 0), arah.clone().normalize());
+                    sel.position.copy(p).addScaledVector(arah.clone().normalize(), 0.16); g.add(sel);
+                });
+                g.userData.kurva = kurva; g.userData.ujungA = r.A.pos.clone(); g.userData.ujungB = r.B.pos.clone();
+                kabelGroup.add(g); k.obj = g;
+            });
+            kabelGroup.visible = el('chkKabel').checked;
+            bangunPickList();
+        }
+
+        /* =====================================================================
+           9. LABEL KOMPONEN, PIN, DAN REL
+           ===================================================================== */
+        (function bangunSemuaLabel() {
+            const nm = (id, t, p) => pasangLabel(COMP[id].group, t, 0.9, p);
+            nm('esp32', 'ESP32 DevKit V1', V(0, 2.7, 0)); nm('rc522', 'RFID RC522', V(0, 2.8, 0.2)); nm('servo', 'Servo SG90', V(-0.5, 2.5, -1.6));
+            nm('buzzer', 'Buzzer', V(0, 1.3, 0)); nm('ledR', 'LED merah', V(0, 1.2, 0)); nm('ledG', 'LED hijau', V(0, 1.2, 0));
+            nm('resR', '220 Ω', V(0, 0.7, 0)); nm('resG', '220 Ω', V(0, 0.7, 0)); nm('cap', '470 µF', V(0, 2.4, 0));
+            nm('ir', 'Sensor IR FC-51', V(-1.6, 2.2, 0)); nm('lengan', 'Lengan palang', V(8, 1.6, 0.4)); nm('mobil', 'Mobil', V(0, 2.3, 0));
+            nm('bb', 'Breadboard MB-102', V(0, -0.1, 3.4)); nm('tiang', 'Tiang', V(0, 3.9, 0)); nm('dudukan', 'Dudukan foam board', V(0, 3.2, 0));
+            // label rel
+            for (const rid in RAIL) pasangLabel(COMP.bb.group, 'rel ' + RAIL[rid].nama, 0.42, V(-8.1, 0.95, RAIL[rid].zl));
+            // label pin yang dipakai ESP32 (bertingkat agar tidak menumpuk)
+            ['L', 'R'].forEach(sisi => {
+                const pins = Object.values(COMP.esp32.pins).filter(p => p.used && p.sisi === sisi).sort((a, b) => b.local.x - a.local.x);
+                pins.forEach((p, i) => {
+                    const luar = sisi === 'L' ? -1 : 1;
+                    pasangLabel(COMP.esp32.group, p.nama, 0.36, V(p.local.x, 1.25 + (i % 3) * 0.42, p.local.z + luar * 1.1), p.local.clone().add(V(0, 0.02, 0)));
+                });
+            });
+            // label pin komponen lain
+            const lain = { rc522: V(0, -0.8, -0.35), servo: V(-0.4, -0.2, -0.45), buzzer: V(0, -0.5, 0), ir: V(-0.5, -0.45, 0), ledR: V(0, 0, 0), ledG: V(0, 0, 0) };
+            ['rc522', 'servo', 'buzzer', 'ir'].forEach(id => {
+                const ps = Object.values(COMP[id].pins).filter(p => p.used);
+                ps.forEach((p, i) => {
+                    const o = lain[id].clone(); o.y += -(i % 3) * 0.45; if (id === 'servo') { o.y = p.local.y + 0.0; o.z = -0.7 - (i % 3) * 0.0; o.x = p.local.x - 0.8 - i * 0.0; }
+                    pasangLabel(COMP[id].group, p.nama, 0.36, p.local.clone().add(o), p.local.clone());
+                });
+            });
+        })();
+
+        /* =====================================================================
+           10. BEAM IR, CINCIN BUZZER, OUTLINE
+           ===================================================================== */
+        const beamG = new THREE.Group(); scene.add(beamG);
+        const beamGeo = new THREE.CylinderGeometry(0.05, 0.05, 1, 8); beamGeo.rotateZ(Math.PI / 2); beamGeo.translate(-0.5, 0, 0);
+        const beamMat = new THREE.MeshBasicMaterial({ color: 0xff3030, transparent: true, opacity: 0.22, depthWrite: false });
+        const beam = new THREE.Mesh(beamGeo, beamMat); beam.userData.noPick = true; beam.castShadow = false; beamG.add(beam);
+
+        function teksCincin() {
+            const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+            x.strokeStyle = '#ff9f1c'; x.lineWidth = 8; x.beginPath(); x.arc(64, 64, 52, 0, Math.PI * 2); x.stroke();
+            const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+        }
+        const texCincin = teksCincin();
+        const cincin = [0, 1, 2].map(() => {
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texCincin, transparent: true, opacity: 0, depthWrite: false }));
+            sp.position.set(0.3, 0.6, 0); sp.userData.noPick = true; COMP.buzzer.group.add(sp); return sp;
+        });
+
+        const garisKotak = [0, 1].map(() => {
+            const h = new THREE.Box3Helper(new THREE.Box3(), 0x00d4ff);
+            h.material.depthTest = false; h.renderOrder = 30; h.visible = false; h.userData.noPick = true; scene.add(h); return h;
+        });
+        const _b3 = new THREE.Box3(), _t3 = new THREE.Box3();
+        function kotakKomp(group, out) {
+            out.makeEmpty(); group.updateWorldMatrix(true, true);
+            group.traverse(o => {
+                if (o.isMesh && o.geometry && !o.userData.noBox) {
+                    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+                    _t3.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); out.union(_t3);
+                }
+            });
+        }
+        let outlineIds = [];
+        function setOutline(ids) { outlineIds = ids; garisKotak.forEach((h, i) => { h.visible = !!ids[i]; }); }
+        function updateOutline() { outlineIds.forEach((id, i) => { if (id && garisKotak[i].visible) kotakKomp(COMP[id].group, garisKotak[i].box); }); }
+
+        /* =====================================================================
+           11. FIRMWARE (state machine — sama dengan firmware ESP32) + SERVO + MOBIL
+           ===================================================================== */
+        const UID_TERDAFTAR = '04A1B2C3';
+        const fw = { estado: 'TERTUTUP', t: 0, kosongT: 0, uid: '-', pesan: '-', merah: true, hijau: false, blink: 0 };
+        const servo = { sudut: 0, dari: 0, ke: 0, t: 0, dur: 0.6, gerak: false };
+        const car = { anim: false, kecepatan: 6 };
+        let waktu = 0;                        // waktu simulasi (dtk)
+        let bunyi = [];                       // jadwal bip: {a, b} dalam waktu simulasi
+
+        function servoKe(a) {
+            const d = Math.abs(a - servo.sudut);
+            servo.dari = servo.sudut; servo.ke = a; servo.t = 0;
+            servo.dur = Math.max(1e-4, 0.6 * d / 90);          // 90° ditempuh 0,6 dtk
+            servo.gerak = d > 0.001;
+        }
+        function updateServo(dt) {
+            if (!servo.gerak) return;
+            servo.t += dt; const u = Math.min(servo.t / servo.dur, 1), e = u * u * (3 - 2 * u);
+            servo.sudut = servo.dari + (servo.ke - servo.dari) * e;
+            if (u >= 1) { servo.sudut = servo.ke; servo.gerak = false; }
+        }
+        function jadwalBip(daftar) {                           // daftar = [[mulai, lama], ...] relatif ke sekarang
+            daftar.forEach(([m, l]) => { bunyi.push({ a: waktu + m, b: waktu + m + l }); nadaBip(m, l); });
+        }
+        function bip(n) { jadwalBip(Array.from({ length: n }, (_, i) => [i * 0.25, 0.15])); }
+
+        let ac = null;
+        function nadaBip(tunda, lama) {
+            if (!el('chkSuara').checked) return;
+            try {
+                ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+                if (ac.state === 'suspended') ac.resume();
+                const t0 = ac.currentTime + tunda, o = ac.createOscillator(), g = ac.createGain();
+                o.type = 'square'; o.frequency.value = 2300;
+                g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.01);
+                g.gain.setValueAtTime(0.05, t0 + lama - 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + lama);
+                o.connect(g); g.connect(ac.destination); o.start(t0); o.stop(t0 + lama + 0.02);
+            } catch (e) { /* audio tidak tersedia: diabaikan (bunyi hanya opsional) */ }
+        }
+
+        function tertutup() { fw.estado = 'TERTUTUP'; fw.merah = true; fw.hijau = false; }
+        function mulaiMenutup() { fw.estado = 'MENUTUP'; servoKe(0); }
+        function kilat(hex) { kilatT = 1; stikerFlash.material.color.setHex(hex); }
+        let kilatT = 0;
+
+        function tapTerdaftar() {
+            kilat(0x22c55e);
+            if (fw.estado !== 'TERTUTUP') { fw.pesan = 'Tap diabaikan: palang tidak dalam keadaan TERTUTUP.'; return; }
+            fw.uid = UID_TERDAFTAR; fw.pesan = 'KTM terdaftar: palang dibuka.';
+            fw.hijau = true; fw.merah = false; bip(1); servoKe(90); fw.estado = 'MEMBUKA';
+        }
+        function tapTidakTerdaftar() {
+            kilat(0xef4444);
+            if (fw.estado !== 'TERTUTUP') { fw.pesan = 'Tap diabaikan: palang tidak dalam keadaan TERTUTUP.'; return; }
+            let u; do { u = Array.from({ length: 4 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join('').toUpperCase(); } while (u === UID_TERDAFTAR);
+            fw.uid = u; fw.pesan = 'KTM tidak terdaftar: LED merah berkedip 3×, 3 bip.';
+            fw.estado = 'DITOLAK'; fw.blink = 0;
+            jadwalBip([[0.15, 0.15], [0.55, 0.15], [0.95, 0.15]]);   // bip bersamaan dengan LED merah menyala
+        }
+        function updateFirmware(dt, ir) {
+            switch (fw.estado) {
+                case 'MEMBUKA': if (!servo.gerak) { fw.estado = 'MENUNGGU'; fw.t = 0; } break;
+                case 'MENUNGGU':
+                    fw.t += dt;
+                    if (ir) { fw.estado = 'LEWAT'; fw.kosongT = 0; fw.pesan = 'Kendaraan terdeteksi sensor IR.'; }
+                    else if (fw.t >= 10) { fw.pesan = 'Timeout 10 dtk tanpa kendaraan: menutup.'; mulaiMenutup(); }
+                    break;
+                case 'LEWAT':
+                    if (ir) fw.kosongT = 0; else fw.kosongT += dt;
+                    if (fw.kosongT >= 2) { fw.pesan = 'Sensor kosong 2 dtk: menutup.'; mulaiMenutup(); }
+                    break;
+                case 'MENUTUP':
+                    if (ir) { servoKe(90); bip(2); fw.estado = 'TERHALANG'; fw.kosongT = 0; fw.pesan = 'Terhalang saat menutup: servo kembali 90°, 2 bip.'; }
+                    else if (!servo.gerak) { tertutup(); fw.pesan = 'Palang tertutup.'; }
+                    break;
+                case 'TERHALANG':
+                    if (!servo.gerak) { if (ir) fw.kosongT = 0; else fw.kosongT += dt; if (fw.kosongT >= 2) { fw.pesan = 'Kosong 2 dtk: mencoba menutup lagi.'; mulaiMenutup(); } }
+                    break;
+                case 'DITOLAK':
+                    fw.blink += dt;
+                    fw.merah = (fw.blink % 0.4) >= 0.15;                 // tiap siklus 0,4 dtk: mati 0,15 lalu menyala 0,25
+                    if (fw.blink >= 1.2) { tertutup(); fw.pesan = 'Kembali TERTUTUP.'; }
+                    break;
+                default: break;
+            }
+        }
+
+        function hitungIR() {
+            const p = mobil.group.position;
+            const dalamZ = SENSOR.z >= p.z - 1.5 && SENSOR.z <= p.z + 1.5;
+            const dalamY = SENSOR.y >= p.y - 1.5 && SENSOR.y <= p.y + 1.5;
+            const jarak = SENSOR.x - (p.x + 2.5);
+            const deteksi = dalamZ && dalamY && jarak >= 0 && jarak < JARAK_DETEKSI;
+            return { deteksi, jarak };
+        }
+        function updateMobil(dt) {
+            if (!car.anim) return;
+            const p = mobil.group.position;
+            p.z -= car.kecepatan * dt;
+            if (p.z <= -12) { p.z = -12; car.anim = false; }
+        }
+        function gerakkanMobil() {
+            const p = mobil.group.position;
+            if (p.z <= -11.9) p.z = 12;
+            car.anim = true;
+        }
+
+        function resetSimulasi() {
+            fw.estado = 'TERTUTUP'; fw.t = 0; fw.kosongT = 0; fw.uid = '-'; fw.pesan = '-'; fw.merah = true; fw.hijau = false; fw.blink = 0;
+            servo.sudut = servo.dari = servo.ke = 0; servo.gerak = false; bunyi = [];
+            car.anim = false; mobil.group.position.z = 12; kilatT = 0;
+        }
+
+        /* =====================================================================
+           12. EXPLODE, TEMBUS, TAMPILAN
+           ===================================================================== */
+        let urai = 0;
+        function terapkanUrai() {
+            for (const id in COMP) {
+                if (id === 'mobil') continue;          // posisi mobil diatur oleh simulasi/slider, bukan tampilan terurai
+                const c = COMP[id]; c.group.position.copy(c.base).addScaledVector(c.ex, urai);
+            }
+            root.updateMatrixWorld(true);
+        }
+        let _jadwalKabel = false;
+        function jadwalkanKabel() {
+            if (_jadwalKabel) return; _jadwalKabel = true;
+            requestAnimationFrame(() => { _jadwalKabel = false; bangunKabel(); });
+        }
+        function setTembus(on) {
+            for (const m of [matDepan, matAtas]) { m.transparent = on; m.opacity = on ? 0.13 : 1; m.depthWrite = !on; m.needsUpdate = true; }
+            wallDepan.castShadow = wallAtas.castShadow = !on;
+            wallDepan.userData.noPick = wallAtas.userData.noPick = on;
+            bangunPickList();
+        }
+
+        /* =====================================================================
+           13. PICKING (hover / tap), PANEL INFO
+           ===================================================================== */
+        let pickList = [];
+        function terlihat(o) { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }
+        function bangunPickList() {
+            pickList = [];
+            root.traverse(o => { if (o.isMesh && !o.userData.noPick && terlihat(o)) pickList.push(o); });
+        }
+        const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+        function cekTitik(e) {
+            const r = renderer.domElement.getBoundingClientRect();
+            ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+            ray.setFromCamera(ndc, camera);
+            const hit = ray.intersectObjects(pickList, false)[0];
+            if (!hit) return null;
+            for (let o = hit.object; o; o = o.parent) {
+                if (o.userData.kabelId) return { tipe: 'kabel', id: o.userData.kabelId };
+                if (o.userData.compId) return { tipe: 'komp', id: o.userData.compId };
+            }
+            return null;
+        }
+        const sama = (a, b) => (!a && !b) || (a && b && a.tipe === b.tipe && a.id === b.id);
+        let hover = null, pilih = null, tampil = null;
+
+        function pinTerhubung(id) {
+            const baris = [];
+            KABEL.forEach(k => {
+                if (k.dari[0] === id) baris.push(`${descEp(k, 'dari')} → ${descEp(k, 'ke')} <span class="chip">${k.w}</span>`);
+                else if (k.ke[0] === id) baris.push(`${descEp(k, 'ke')} ← ${descEp(k, 'dari')} <span class="chip">${k.w}</span>`);
+            });
+            const extra = {
+                cap: ['Kaki + → rel 5V (kaki langsung)', 'Kaki - (strip) → rel GND (kaki langsung)'],
+                resG: ['Kaki B → anoda LED hijau (disolder langsung)'], resR: ['Kaki B → anoda LED merah (disolder langsung)'],
+                ledG: ['Anoda ← kaki B resistor 220 Ω (langsung)'], ledR: ['Anoda ← kaki B resistor 220 Ω (langsung)'],
+            };
+            if (extra[id]) extra[id].forEach(t => baris.push(t));
+            if (id === 'bb') return ['Rel 3V3, 5V, GND menerima kabel/kaki sesuai tabel; satu rel kosong.'];
+            return baris;
+        }
+        function descEp(k, s) {
+            const ep = k[s];
+            if (ep[0] === 'bb') return 'rel ' + RAIL[ep[1]].nama;
+            return COMP[ep[0]].pins[ep[1]].desc;
+        }
+        function htmlInfo(t) {
+            if (!t) return '<p class="muted">Arahkan kursor (PC) atau ketuk (HP) pada komponen atau kabel untuk melihat nama, fungsi, spesifikasi, dan pin yang tersambung.</p>';
+            if (t.tipo === 'kabel') {
+                const k = KABEL_MAP[t.id];
+                return `<h3>Kabel ${k.id} <span class="chip" style="border-left:12px solid #${k.hex.toString(16).padStart(6, '0')}">${k.w}</span></h3>
+      <table><tr><td class="k">Dari</td><td>${descEp(k, 'dari')}</td></tr><tr><td class="k">Ke</td><td>${descEp(k, 'ke')}</td></tr>
+      <tr><td class="k">Fungsi</td><td>${k.fn}</td></tr></table>`;
+            }
+            const c = COMP[t.id], pins = pinTerhubung(t.id);
+            return `<h3>${c.info.nama}</h3><p style="margin:4px 0"><b>Fungsi:</b> ${c.info.fn}</p>
+    <p style="margin:4px 0"><b>Spesifikasi:</b> ${c.info.spek}</p>
+    ${pins.length ? '<b>Pin tersambung:</b><ul>' + pins.map(p => '<li>' + p + '</li>').join('') + '</ul>' : ''}`;
+        }
+        function sorotKabel(id, on) {
+            const k = KABEL_MAP[id]; if (!k) return;
+            k.mat.emissive.setHex(on ? k.hex : 0x000000); k.mat.emissiveIntensity = on ? 1.1 : 1;
+            if (on) { k.mat.emissive.setHex(k.hex === 0x1a1a1a ? 0x6b7280 : k.hex); }
+        }
+        function perbaruiTampil() {
+            const t = hover || pilih;
+            if (sama(t, tampil)) return;
+            if (tampil && tampil.tipe === 'kabel') sorotKabel(tampil.id, false);
+            tampil = t;
+            el('info').innerHTML = htmlInfo(t);
+            if (!t) { setOutline([]); return; }
+            if (t.tipe === 'kabel') { sorotKabel(t.id, true); const k = KABEL_MAP[t.id]; setOutline([k.dari[0], k.ke[0]]); }
+            else setOutline([t.id]);
+        }
+        const dom = renderer.domElement;
+        let turun = null;
+        dom.addEventListener('pointerdown', e => { turun = { x: e.clientX, y: e.clientY }; });
+        dom.addEventListener('pointerup', e => {
+            if (turun && Math.hypot(e.clientX - turun.x, e.clientY - turun.y) < 6) {
+                const h = cekTitik(e); pilih = h; if (e.pointerType !== 'mouse') hover = null; perbaruiTampil();
+            }
+            turun = null;
+        });
+        dom.addEventListener('pointermove', e => {
+            if (e.pointerType !== 'mouse' || e.buttons !== 0) return;
+            hover = cekTitik(e); perbaruiTampil();
+        });
+        dom.addEventListener('pointerleave', () => { hover = null; perbaruiTampil(); });
+
+        /* =====================================================================
+           14. KAMERA
+           ===================================================================== */
+        const KAMERA = {
+            awal: { p: V(22, 30, 56), t: V(0, 4, 0) },
+            depan: { p: V(0, 9, 68), t: V(0, 5, 0) },
+            atas: { p: V(0, 92, 0.01), t: V(0, 0, 0) },
+            samping: { p: V(70, 16, 0), t: V(0, 5, 0) },
+        };
+        let tween = null;
+        function keKamera(n) {
+            const k = KAMERA[n]; tween = { t: 0, dur: 0.8, p0: camera.position.clone(), t0: controls.target.clone(), p1: k.p, t1: k.t };
+        }
+        controls.addEventListener('start', () => { tween = null; });
+        camera.position.copy(KAMERA.awal.p); controls.target.copy(KAMERA.awal.t); controls.update();
+
+        /* =====================================================================
+           15. UI: tombol, sakelar, slider
+           ===================================================================== */
+        function siapAudio() { try { if (ac && ac.state === 'suspended') ac.resume(); } catch (e) { /* abaikan */ } }
+        el('btnOk').addEventListener('click', () => { siapAudio(); tapTerdaftar(); });
+        el('btnNo').addEventListener('click', () => { siapAudio(); tapTidakTerdaftar(); });
+        el('btnMobil').addEventListener('click', gerakkanMobil);
+        el('btnReset').addEventListener('click', () => { resetSimulasi(); });
+        el('camReset').addEventListener('click', () => keKamera('awal'));
+        el('camDepan').addEventListener('click', () => keKamera('depan'));
+        el('camAtas').addEventListener('click', () => keKamera('atas'));
+        el('camSamping').addEventListener('click', () => keKamera('samping'));
+        el('chkTembus').addEventListener('change', e => setTembus(e.target.checked));
+        el('chkKabel').addEventListener('change', e => { kabelGroup.visible = e.target.checked; bangunPickList(); });
+        el('chkLabel').addEventListener('change', e => { LABELS.forEach(l => { l.visible = e.target.checked; }); });
+        el('rngUrai').addEventListener('input', e => {
+            urai = e.target.value / 100; el('outUrai').textContent = e.target.value + '%'; terapkanUrai(); jadwalkanKabel();
+        });
+        el('rngMobil').addEventListener('input', e => {
+            car.anim = false; mobil.group.position.z = parseFloat(e.target.value);
+        });
+
+        /* =====================================================================
+           16. PEMBARUAN VISUAL & STATUS
+           ===================================================================== */
+        function terapkanVisual(ir) {
+            // sudut servo → horn + lengan
+            const rad = THREE.MathUtils.degToRad(servo.sudut);
+            hornServo.rotation.z = rad; lengan.group.rotation.z = rad;
+            // LED
+            for (const id of ['ledR', 'ledG']) {
+                const on = id === 'ledR' ? fw.merah : fw.hijau, L = LED[id];
+                L.mat.emissive.setHex(on ? L.hex : 0x000000); L.mat.emissiveIntensity = on ? 1.6 : 1;
+                L.mat.opacity = on ? 1 : 0.6; L.luz.intensity = on ? 9 : 0;
+            }
+            // indikator IR + sinar
+            irLedMat.emissive.setHex(ir.deteksi ? 0xff2020 : 0x000000); irLedMat.color.setHex(ir.deteksi ? 0xff3030 : 0x5a1010);
+            const asal = COMP.ir.group.localToWorld(V(-0.62, 0.3, 0));
+            beamG.position.copy(asal);
+            beam.scale.x = ir.deteksi ? Math.max(ir.jarak - 0.3, 0.1) : JARAK_DETEKSI;
+            beamMat.opacity = ir.deteksi ? 0.8 : 0.2;
+            // kilat stiker
+            stikerFlash.material.opacity = Math.max(0, kilatT) * 0.55;
+        }
+        function updateCincin() {
+            const aktif = bunyi.some(b => waktu >= b.a && waktu < b.b);
+            cincin.forEach((r, i) => {
+                if (!aktif) { r.material.opacity = 0; return; }
+                const p = ((waktu * 3.2) + i / 3) % 1;
+                r.scale.setScalar(1.4 + p * 5); r.material.opacity = (1 - p) * 0.9;
+            });
+            return aktif;
+        }
+        function teksKeadaan() {
+            switch (fw.estado) {
+                case 'TERTUTUP': return 'TERTUTUP';
+                case 'MEMBUKA': return 'MEMBUKA (servo 0° → 90°)';
+                case 'MENUNGGU': return `TERBUKA — menunggu kendaraan (sisa ${koma(Math.max(0, 10 - fw.t))} dtk)`;
+                case 'LEWAT': return `TERBUKA — kendaraan terdeteksi, tunggu sensor kosong ${koma(Math.min(fw.kosongT, 2))}/2,0 dtk`;
+                case 'MENUTUP': return 'MENUTUP (servo 90° → 0°)';
+                case 'TERHALANG': return `TERHALANG — kembali ke 90°, tunggu kosong ${koma(Math.min(fw.kosongT, 2))}/2,0 dtk`;
+                case 'DITOLAK': return 'KTM TIDAK TERDAFTAR — LED merah berkedip';
+                default: return fw.estado;
+            }
+        }
+        function perbaruiStatus(ir, aktifBip) {
+            el('stKeadaan').textContent = teksKeadaan();
+            el('stUid').textContent = fw.uid;
+            el('stIr').textContent = ir.deteksi ? `TERDETEKSI (${koma(ir.jarak)} cm)` : 'KOSONG (tidak ada benda < 15 cm)';
+            el('stServo').textContent = Math.round(servo.sudut) + '°';
+            el('stLed').textContent = `merah ${fw.merah ? 'ON' : 'OFF'} • hijau ${fw.hijau ? 'ON' : 'OFF'}`;
+            el('stBuzzer').textContent = aktifBip ? 'BIP!' : 'diam';
+            el('stPesan').textContent = fw.pesan;
+            if (document.activeElement !== el('rngMobil')) el('rngMobil').value = mobil.group.position.z;
+            el('outMobil').textContent = 'z = ' + koma(mobil.group.position.z);
+        }
+
+        /* =====================================================================
+           17. VERIFIKASI SAMBUNGAN (dihitung dari data saat model dirakit)
+           ===================================================================== */
+        function verifikasi() {
+            root.updateMatrixWorld(true);
+            const impl = KABEL.map(k => {
+                const A = ujung(k, 'dari'), Bx = ujung(k, 'ke');
+                const kurva = k.obj.userData.kurva;
+                const cocokUjung = kurva.getPoint(0).distanceTo(A.pos) < 1e-3 && kurva.getPoint(1).distanceTo(Bx.pos) < 1e-3;
+                return { dari: descEp(k, 'dari'), ke: descEp(k, 'ke'), w: k.w, ujungOk: cocokUjung };
+            });
+            // kaki kapasitor: cari rel terdekat dari posisi kakinya (dihitung dari geometri)
+            const relDekat = pos => {
+                let best = null;
+                for (const rid in RAIL) for (let j = 0; j < 50; j++) {
+                    const d = COMP.bb.group.localToWorld(V(slotX(j), 0.5, RAIL[rid].zl)).distanceTo(pos);
+                    if (!best || d < best.d) best = { d, rid };
+                }
+                return best.d < 1e-3 ? 'rel ' + RAIL[best.rid].nama : 'TIDAK MENYAMBUNG';
+            };
+            impl.push({ dari: COMP.cap.pins.PLUS.desc, ke: relDekat(dunia('cap', 'PLUS')), w: '(kaki langsung)', ujungOk: true });
+            impl.push({ dari: COMP.cap.pins.MINUS.desc, ke: relDekat(dunia('cap', 'MINUS')), w: '(kaki langsung)', ujungOk: true });
+            let semua = true;
+            const baris = TABEL_SPEC.map((s, i) => {
+                const m = impl[i], ok = m && m.dari === s[0] && m.ke === s[1] && m.w === s[2] && m.ujungOk;
+                if (!ok) semua = false;
+                return `<tr><td>${i + 1}</td><td>${m ? m.dari : '-'}</td><td>${m ? m.ke : '-'}</td><td>${m ? m.w : '-'}</td><td class="${ok ? 'ok' : 'bad'}">${ok ? 'cocok' : 'BEDA'}</td></tr>`;
+            });
+            const gabung = SAMBUNGAN_LANGSUNG.map(([a, pa, b, pb]) => {
+                const d = dunia(a, pa).distanceTo(dunia(b, pb)), ok = d < 1e-3; if (!ok) semua = false;
+                return `<tr><td>•</td><td>${COMP[a].info.nama} kaki ${pa}</td><td>${COMP[b].info.nama} ${COMP[b].pins[pb].nama}</td><td>(disolder)</td><td class="${ok ? 'ok' : 'bad'}">${ok ? 'cocok' : 'BEDA'}</td></tr>`;
+            });
+            el('verifIsi').innerHTML = `<p><span class="${semua ? 'ok' : 'bad'}">${semua ? '✔ Semua sambungan cocok dengan tabel SAMBUNGAN KABEL.' : '✖ Ada sambungan yang tidak cocok.'}</span></p>
+    <table><tr><th>#</th><th>Dari</th><th>Ke</th><th>Warna</th><th>Hasil</th></tr>${baris.join('')}${gabung.join('')}</table>`;
+            return semua;
+        }
+
+        /* =====================================================================
+           18. MULAI
+           ===================================================================== */
+        terapkanUrai();
+        bangunKabel();
+        setTembus(el('chkTembus').checked);
+        verifikasi();
+        el('info').innerHTML = htmlInfo(null);
+        ukuran();
+
+        let terakhir = performance.now(), uiT = 0;
+        function frame(now) {
+            const dt = Math.min(0.05, (now - terakhir) / 1000); terakhir = now; waktu += dt;
+            updateMobil(dt);
+            const ir = hitungIR();
+            updateFirmware(dt, ir.deteksi);
+            updateServo(dt);
+            terapkanVisual(ir);
+            const aktifBip = updateCincin();
+            if (kilatT > 0) kilatT = Math.max(0, kilatT - dt * 1.6);
+            if (tween) {
+                tween.t += dt; const u = Math.min(tween.t / tween.dur, 1), e = u * u * (3 - 2 * u);
+                camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e);
+                if (u >= 1) tween = null;
+            }
+            controls.update();
+            updateOutline();
+            uiT += dt; if (uiT > 0.1) { uiT = 0; perbaruiStatus(ir, aktifBip); }
+            renderer.render(scene, camera);
+        }
+        renderer.setAnimationLoop(frame);
+    </script>
+</body>
+
+</html>
